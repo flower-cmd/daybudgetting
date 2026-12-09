@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>日日手帳 — 日記與記帳</title>
+  <meta name="description" content="溫暖米白手帳風格的長期日記與簡單記帳整合 PWA，支援離線使用、計算機鍵盤、回憶輪播與年度統計。" />
+
+  <!-- PWA 與行動裝置原生體驗設定（全面使用相對路徑 ./ 相容 GitHub Pages 子路徑） -->
+  <meta name="theme-color" content="#FAF6F0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="日日手帳" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/views.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 桌面寬螢幕左側導覽欄 -->
+    <aside class="desktop-sidebar" aria-label="主導覽側邊欄">
+      <div class="sidebar-brand">
+        <img class="brand-icon" src="./assets/icons/icon-192.png" alt="日日手帳圖示" width="42" height="42" />
+        <div>
+          <div class="brand-title">日日手帳</div>
+          <span class="brand-subtitle">日記 × 簡單記帳</span>
+        </div>
+      </div>
+
+      <button type="button" class="sidebar-quick-add" id="desktop-quick-add-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        快速記一筆
+      </button>
+
+      <nav class="sidebar-nav" aria-label="頁面切換">
+        <button type="button" class="sidebar-nav-item is-active" data-nav-tab="today">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>今日手帳</span>
+        </button>
+        <button type="button" class="sidebar-nav-item" data-nav-tab="timeline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>時光回顧</span>
+        </button>
+        <button type="button" class="sidebar-nav-item" data-nav-tab="stats">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          <span>統計洞察</span>
+        </button>
+        <button type="button" class="sidebar-nav-item" data-nav-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span>設定與備份</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-meta-row">
+          <span class="streak-pill" id="desktop-streak-pill">🔥 連續 0 天</span>
+        </div>
+        <button type="button" class="sidebar-privacy-btn" id="desktop-privacy-btn" aria-pressed="false">
+          <span class="sidebar-privacy-left">
+            <span id="desktop-privacy-icon"></span>
+            <span>隱私模糊</span>
+          </span>
+          <span id="desktop-privacy-label" style="font-size:0.75rem;">關閉</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 右側主舞台（手機全寬） -->
+    <div class="main-stage">
+      <!-- 手機頂部列 -->
+      <header class="mobile-header">
+        <div class="brand-lockup">
+          <img class="brand-icon" src="./assets/icons/icon-192.png" alt="日日手帳" width="34" height="34" />
+          <div>
+            <div class="brand-title">日日手帳</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="streak-pill" id="mobile-streak-pill">🔥 連續 0 天</span>
+          <button type="button" class="icon-btn" id="mobile-privacy-btn" aria-label="切換隱私模糊模式" aria-pressed="false"></button>
+        </div>
+      </header>
+
+      <!-- 未備份提醒橫幅 -->
+      <div class="backup-banner" id="backup-reminder-banner" hidden>
+        <span>💾 您已有新的手帳與記帳紀錄尚未備份，建議定期匯出 JSON 保存。</span>
+        <div class="backup-banner-actions">
+          <button type="button" class="btn btn-sm btn-primary" id="banner-goto-backup-btn">前往備份</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="banner-dismiss-btn">稍後</button>
+        </div>
+      </div>
+
+      <!-- 主視圖掛載點 -->
+      <main class="view-root" id="view-root" aria-live="polite"></main>
+    </div>
+  </div>
+
+  <!-- 手機右下角懸浮 ＋ 記帳按鈕 -->
+  <button type="button" class="fab-add" id="mobile-fab-add" aria-label="快速記一筆">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <!-- 手機底部導覽列 -->
+  <nav class="mobile-nav" aria-label="底部功能導覽">
+    <button type="button" class="mobile-nav-item is-active" data-nav-tab="today">
+      <span class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </span>
+      <span>今日</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-nav-tab="timeline">
+      <span class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </span>
+      <span>回顧</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-nav-tab="stats">
+      <span class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      </span>
+      <span>統計</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-nav-tab="settings">
+      <span class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </span>
+      <span>設定</span>
+    </button>
+  </nav>
+
+  <!-- 底部彈出式計算機記帳彈窗 -->
+  <div class="modal-backdrop" id="calc-modal-backdrop" aria-hidden="true"></div>
+
+  <!-- Toast 輕量通知 -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

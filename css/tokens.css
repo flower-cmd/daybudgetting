@@ -1,0 +1,72 @@
+/* 日日手帳 — 溫暖米白手帳設計系統變數 */
+:root {
+  /* 表面與紙張背景 */
+  --bg-page: #FAF6F0;
+  --bg-paper: #FFFDF9;
+  --bg-subtle: #F3ECE1;
+  --bg-hover: #EDE3D4;
+  --bg-elevated: #FFFFFF;
+
+  /* 邊框與分隔線 */
+  --border-soft: #E9DFD1;
+  --border-strong: #DACBB8;
+
+  /* 文字階層（暖咖啡色調） */
+  --text-main: #3C332D;
+  --text-sub: #74675D;
+  --text-muted: #A29589;
+  --text-inverse: #FFFDF9;
+
+  /* 品牌主色與語意色 */
+  --accent: #C97A57;
+  --accent-hover: #B56947;
+  --accent-soft: #F7E7DF;
+  --accent-ring: rgba(201, 122, 87, 0.24);
+
+  --income: #5B9375;
+  --income-soft: #E4F0E9;
+  --expense: #C96A5B;
+  --expense-soft: #FAE8E5;
+
+  /* 月曆指示點 */
+  --dot-diary: #6A9BC3;
+  --dot-diary-soft: #E3EEF7;
+  --dot-ledger: #E29258;
+  --dot-ledger-soft: #FCECE0;
+
+  /* 狀態色 */
+  --star: #E6A93B;
+  --star-soft: #FDF3DC;
+  --warn: #D98E38;
+  --warn-soft: #FBF0DF;
+  --danger: #C95B5B;
+  --danger-soft: #FBE7E7;
+
+  /* 陰影 */
+  --shadow-xs: 0 1px 2px rgba(60, 51, 45, 0.04);
+  --shadow-sm: 0 3px 10px rgba(60, 51, 45, 0.055);
+  --shadow-md: 0 8px 24px rgba(60, 51, 45, 0.08);
+  --shadow-lg: 0 18px 42px rgba(60, 51, 45, 0.14);
+
+  /* 圓角 */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* 字型 */
+  --font-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Noto Serif TC', 'Songti TC', Georgia, serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* 版面尺寸與安全區域 */
+  --sidebar-width: 244px;
+  --header-height: 58px;
+  --nav-height: 66px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* 動畫 */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
