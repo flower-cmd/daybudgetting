@@ -2,7 +2,7 @@
  * 日日手帳 — Service Worker（離線快取與版本自動更新，全面使用相對路徑 ./）
  */
 
-const CACHE_NAME = 'daily-journal-v1';
+const CACHE_NAME = 'daily-journal-v2';
 
 const PRECACHE_ASSETS = [
   './',
@@ -13,9 +13,11 @@ const PRECACHE_ASSETS = [
   './css/views.css',
   './js/main.js',
   './js/store.js',
+  './js/photoStore.js',
   './js/categories.js',
   './js/utils.js',
   './js/components/calculator.js',
+  './js/components/lightbox.js',
   './js/views/today.js',
   './js/views/timeline.js',
   './js/views/stats.js',

@@ -8,7 +8,8 @@ import {
   renderCategoryBubble,
   renderIconSvg,
 } from '../categories.js';
-import { store } from '../store.js';
+import { formatBytes, photoStore } from '../photoStore.js';
+import { THEME_PRESETS, store } from '../store.js';
 import {
   downloadTextFile,
   escapeHtml,
@@ -24,6 +25,7 @@ export function createSettingsView({ onToast, getInstallPrompt, getSwStatus, tri
 
   function render(container) {
     const settings = store.state.settings;
+    const activeTheme = settings.theme || 'oatmeal';
     const customCats = store.state.customCategories;
     const hasDemo = store.hasDemoData();
     const canInstall = Boolean(getInstallPrompt && getInstallPrompt());
@@ -41,8 +43,38 @@ export function createSettingsView({ onToast, getInstallPrompt, getSwStatus, tri
     container.innerHTML = `
       <section class="view-section" aria-label="設定與資料備份">
         <div class="settings-grid">
-          <!-- 左欄：預算 + 自訂分類 -->
+          <!-- 左欄：柔和漸層主題 + 預算 + 自訂分類 -->
           <div style="display:flex;flex-direction:column;gap:16px;">
+            <!-- 柔和漸層背景色系 -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">溫和漸層背景色系</h2>
+                  <p class="card-subtitle">低眩光護眼漸層底色，柔和呈現紙張層次與粉彩圖示</p>
+                </div>
+              </div>
+              <div class="theme-picker-grid" role="radiogroup" aria-label="選擇背景漸層色系">
+                ${THEME_PRESETS.map(
+                  (theme) => `
+                  <button
+                    type="button"
+                    class="theme-card ${activeTheme === theme.id ? 'is-selected' : ''}"
+                    data-select-theme="${escapeHtml(theme.id)}"
+                    aria-pressed="${activeTheme === theme.id}"
+                  >
+                    <div class="theme-swatch-preview" style="background:${theme.previewGradient};">
+                      <span class="theme-swatch-dot" style="background:${theme.accent};"></span>
+                    </div>
+                    <div>
+                      <div class="theme-card-name">${escapeHtml(theme.name)}</div>
+                      <div class="theme-card-desc">${escapeHtml(theme.desc)}</div>
+                    </div>
+                  </button>
+                `
+                ).join('')}
+              </div>
+            </article>
+
             <!-- 每月預算上限 -->
             <article class="card">
               <div class="card-header">
@@ -174,7 +206,7 @@ export function createSettingsView({ onToast, getInstallPrompt, getSwStatus, tri
               </div>
 
               <div class="export-btn-grid">
-                <button type="button" class="btn btn-primary" id="export-json-btn">下載 JSON 備份</button>
+                <button type="button" class="btn btn-primary" id="export-json-btn">下載 JSON 備份（含照片）</button>
                 <button type="button" class="btn btn-soft" id="copy-json-btn">複製 JSON 文字</button>
                 <button type="button" class="btn btn-accent-soft" id="export-csv-btn">匯出 Excel (.csv)</button>
                 <button type="button" class="btn btn-accent-soft" id="export-md-btn">匯出日記 (.md)</button>
@@ -212,10 +244,14 @@ export function createSettingsView({ onToast, getInstallPrompt, getSwStatus, tri
                 <div style="padding:10px 13px;border-radius:var(--radius-sm);background:var(--income-soft);color:#396B50;font-size:0.83rem;font-weight:600;" id="pwa-sw-status">
                   🛡️ Service Worker 狀態：${escapeHtml(swStatusText)}
                 </div>
-                <div style="padding:11px 13px;border-radius:var(--radius-sm);background:var(--bg-page);border:1px solid var(--border-soft);font-size:0.83rem;color:var(--text-sub);">
+                <div style="padding:11px 13px;border-radius:var(--radius-sm);background:var(--bg-input);border:1px solid var(--border-soft);font-size:0.83rem;color:var(--text-sub);">
                   <strong>安裝到手機主畫面：</strong><br/>
                   • <strong>iOS Safari</strong>：點底部「分享」→「加入主畫面」<br/>
                   • <strong>Android Chrome</strong>：點右上角 ⋮ →「安裝應用程式」
+                </div>
+
+                <div class="storage-stat-pill" id="settings-photo-storage-stat">
+                  📷 本機照片空間：計算中...
                 </div>
 
                 ${
@@ -247,9 +283,31 @@ export function createSettingsView({ onToast, getInstallPrompt, getSwStatus, tri
     `;
 
     bindEvents(container);
+
+    const storageStatEl = container.querySelector('#settings-photo-storage-stat');
+    if (storageStatEl) {
+      photoStore.getStorageStats().then(({ count, totalBytes }) => {
+        if (!storageStatEl.isConnected) return;
+        storageStatEl.textContent =
+          count > 0
+            ? `📷 本機照片空間：已保存 ${count} 張照片（約 ${formatBytes(totalBytes)}）`
+            : '📷 本機照片空間：尚未上傳日記照片（照片皆壓縮存於本機 IndexedDB）';
+      });
+    }
   }
 
   function bindEvents(container) {
+    // 切換柔和漸層背景主題
+    container.querySelectorAll('[data-select-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const themeId = btn.dataset.selectTheme;
+        if (store.state.settings.theme === themeId) return;
+        const meta = THEME_PRESETS.find((t) => t.id === themeId);
+        store.updateSettings({ theme: themeId });
+        if (meta) onToast(`已切換背景色系：${meta.name}`);
+      });
+    });
+
     // 儲存預算
     const saveBudgetBtn = container.querySelector('#settings-save-budget-btn');
     const budgetInput = container.querySelector('#settings-budget-input');
@@ -322,14 +380,31 @@ export function createSettingsView({ onToast, getInstallPrompt, getSwStatus, tri
       });
     });
 
-    // 匯出 JSON / 複製 / CSV / Markdown
+    // 匯出 JSON（含照片）/ 複製 / CSV / Markdown
     const dateStamp = getTodayStr();
     const exportJsonBtn = container.querySelector('#export-json-btn');
     if (exportJsonBtn) {
-      exportJsonBtn.addEventListener('click', () => {
-        const json = store.exportJsonBackup();
-        downloadTextFile(`日日手帳備份_${dateStamp}.json`, json, 'application/json;charset=utf-8');
-        onToast('已下載 JSON 完整備份檔');
+      exportJsonBtn.addEventListener('click', async () => {
+        const origText = exportJsonBtn.textContent;
+        exportJsonBtn.disabled = true;
+        exportJsonBtn.textContent = '打包備份中...';
+        try {
+          const json = await store.exportFullJsonBackup();
+          downloadTextFile(`日日手帳備份_${dateStamp}.json`, json, 'application/json;charset=utf-8');
+          const photoCount = store.getAllReferencedPhotoIds().length;
+          onToast(
+            photoCount > 0
+              ? `已下載完整備份檔（含 ${photoCount} 張照片）`
+              : '已下載 JSON 完整備份檔'
+          );
+        } catch (err) {
+          onToast(`備份失敗：${err.message || '無法讀取本機照片'}`);
+        } finally {
+          if (exportJsonBtn.isConnected) {
+            exportJsonBtn.disabled = false;
+            exportJsonBtn.textContent = origText;
+          }
+        }
       });
     }
 
@@ -337,9 +412,14 @@ export function createSettingsView({ onToast, getInstallPrompt, getSwStatus, tri
     if (copyJsonBtn) {
       copyJsonBtn.addEventListener('click', async () => {
         const json = store.exportJsonBackup();
+        const hasPhotos = store.getAllReferencedPhotoIds().length > 0;
         try {
           await navigator.clipboard.writeText(json);
-          onToast('已複製 JSON 備份文字到剪貼簿');
+          onToast(
+            hasPhotos
+              ? '已複製文字版 JSON（不含照片，建議改用「下載 JSON 備份」保存圖片）'
+              : '已複製 JSON 備份文字到剪貼簿'
+          );
         } catch {
           const area = container.querySelector('#import-json-text');
           if (area) {
@@ -369,16 +449,17 @@ export function createSettingsView({ onToast, getInstallPrompt, getSwStatus, tri
       });
     }
 
-    // JSON 還原（檔案或文字）
-    const performRestore = (rawText) => {
+    // JSON 還原（檔案或文字，自動相容含照片與舊版純文字備份）
+    const performRestore = async (rawText) => {
       if (!rawText || !rawText.trim()) {
         onToast('請先提供 JSON 備份內容');
         return;
       }
       if (!window.confirm('還原備份將覆蓋目前資料，確定要繼續嗎？')) return;
       try {
-        const res = store.importJsonBackup(rawText);
-        onToast(`還原成功！共載入 ${res.diaryCount} 篇日記與 ${res.txCount} 筆帳目`);
+        const res = await store.importFullJsonBackup(rawText);
+        const photoPart = res.photoCount > 0 ? `與 ${res.photoCount} 張照片` : '';
+        onToast(`還原成功！共載入 ${res.diaryCount} 篇日記、${res.txCount} 筆帳目${photoPart}`);
       } catch (err) {
         onToast(`還原失敗：${err.message || 'JSON 格式錯誤'}`);
       }
@@ -422,10 +503,10 @@ export function createSettingsView({ onToast, getInstallPrompt, getSwStatus, tri
     // 清空全部資料
     const resetAllBtn = container.querySelector('#reset-all-btn');
     if (resetAllBtn) {
-      resetAllBtn.addEventListener('click', () => {
-        if (window.confirm('這將永久刪除本機所有日記、帳目與自訂分類，建議先下載 JSON 備份。確定要清空嗎？')) {
-          store.resetAllData();
-          onToast('已清空所有資料');
+      resetAllBtn.addEventListener('click', async () => {
+        if (window.confirm('這將永久刪除本機所有日記、照片、帳目與自訂分類，建議先下載 JSON 備份。確定要清空嗎？')) {
+          await store.resetAllData();
+          onToast('已清空所有資料與本機照片');
         }
       });
     }

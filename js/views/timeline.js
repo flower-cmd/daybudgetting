@@ -3,6 +3,7 @@
  */
 
 import { MOODS, getMoodMeta } from '../categories.js';
+import { photoStore } from '../photoStore.js';
 import { store } from '../store.js';
 import {
   escapeHtml,
@@ -13,7 +14,7 @@ import {
   getTodayStr,
 } from '../utils.js';
 
-export function createTimelineView({ onJumpToDate }) {
+export function createTimelineView({ onJumpToDate, onOpenLightbox }) {
   let searchQuery = '';
   let monthFilter = 'all';
   let moodFilter = 'all';
@@ -95,6 +96,7 @@ export function createTimelineView({ onJumpToDate }) {
         diary?.title || '',
         diary?.content || '',
         ...(diary?.tags || []),
+        ...(diary?.photos || []).map((p) => p.caption || ''),
       ]
         .join(' ')
         .toLowerCase();
@@ -126,11 +128,18 @@ export function createTimelineView({ onJumpToDate }) {
               const info = formatDisplayDate(mem.date);
               const diary = store.getDiary(mem.date);
               const mood = diary?.mood ? getMoodMeta(diary.mood) : null;
+              const photos = Array.isArray(diary?.photos) ? diary.photos : [];
+              const firstPhoto = photos[0] || null;
+              const firstPhotoUrl = firstPhoto ? photoStore.getCachedUrl(firstPhoto.id) : null;
               const totals = store.getDayTotals(mem.date);
               const title = diary?.title?.trim() || `${info.full} 的生活紀錄`;
               const excerpt =
                 diary?.content?.trim() ||
-                (totals.count > 0 ? `當日記錄了 ${totals.count} 筆帳目。` : '點擊前往查看詳情');
+                (photos.length > 0
+                  ? `當日記錄了 ${photos.length} 張生活照片。`
+                  : totals.count > 0
+                  ? `當日記錄了 ${totals.count} 筆帳目。`
+                  : '點擊前往查看詳情');
 
               return `
                 <article class="memory-card is-${mem.kind}" data-jump-date="${mem.date}" role="button" tabindex="0">
@@ -142,12 +151,22 @@ export function createTimelineView({ onJumpToDate }) {
                         : `<span class="memory-date">${info.full}</span>`
                     }
                   </div>
+                  ${
+                    firstPhoto
+                      ? `
+                      <div class="memory-photo-banner" data-lightbox-date="${mem.date}" data-lightbox-photo="${escapeHtml(firstPhoto.id)}">
+                        <img class="sensitive-media" data-photo-id="${escapeHtml(firstPhoto.id)}" ${firstPhotoUrl ? `src="${firstPhotoUrl}"` : ''} alt="${escapeHtml(firstPhoto.caption || title)}" loading="lazy" />
+                        ${photos.length > 1 ? `<span class="memory-photo-badge">📷 ${photos.length} 張</span>` : ''}
+                      </div>
+                    `
+                      : ''
+                  }
                   <h3 class="memory-title sensitive-text">${escapeHtml(title)}</h3>
                   <p class="memory-excerpt sensitive-text">${escapeHtml(excerpt)}</p>
                   <div class="memory-footer">
                     <span>${mood ? `${mood.emoji} ${mood.label}` : info.full}</span>
                     <span class="sensitive-amount">
-                      ${totals.expense > 0 ? `支出 ${formatMoney(totals.expense)}` : totals.income > 0 ? `收入 ${formatMoney(totals.income)}` : '純日記'}
+                      ${totals.expense > 0 ? `支出 ${formatMoney(totals.expense)}` : totals.income > 0 ? `收入 ${formatMoney(totals.income)}` : photos.length > 0 ? `📷 ${photos.length} 張照片` : '純日記'}
                     </span>
                   </div>
                 </article>
@@ -221,11 +240,22 @@ export function createTimelineView({ onJumpToDate }) {
                       const info = formatDisplayDate(date);
                       const diary = store.getDiary(date);
                       const mood = diary?.mood ? getMoodMeta(diary.mood) : null;
+                      const photos = Array.isArray(diary?.photos) ? diary.photos : [];
+                      const firstPhoto = photos[0] || null;
+                      const firstPhotoUrl = firstPhoto ? photoStore.getCachedUrl(firstPhoto.id) : null;
                       const totals = store.getDayTotals(date);
-                      const title = diary?.title?.trim() || (diary?.content?.trim() ? '無標題日記' : '當日記帳紀錄');
+                      const title =
+                        diary?.title?.trim() ||
+                        (diary?.content?.trim()
+                          ? '無標題日記'
+                          : photos.length > 0
+                          ? '當日照片紀錄'
+                          : '當日記帳紀錄');
                       const body =
                         diary?.content?.trim() ||
-                        `記錄了 ${totals.count} 筆帳目，點擊可補寫今日心情。`;
+                        (photos.length > 0
+                          ? firstPhoto?.caption || `記錄了 ${photos.length} 張照片，點擊檢視或補寫心情。`
+                          : `記錄了 ${totals.count} 筆帳目，點擊可補寫今日心情。`);
 
                       return `
                         <article class="journal-swipe-card" data-jump-date="${date}" role="button" tabindex="0">
@@ -244,6 +274,17 @@ export function createTimelineView({ onJumpToDate }) {
                             </div>
                           </div>
 
+                          ${
+                            firstPhoto
+                              ? `
+                              <div class="swipe-card-photo-banner" data-lightbox-date="${date}" data-lightbox-photo="${escapeHtml(firstPhoto.id)}">
+                                <img class="sensitive-media" data-photo-id="${escapeHtml(firstPhoto.id)}" ${firstPhotoUrl ? `src="${firstPhotoUrl}"` : ''} alt="${escapeHtml(firstPhoto.caption || title)}" loading="lazy" />
+                                ${photos.length > 1 ? `<span class="memory-photo-badge">📷 ${photos.length} 張</span>` : ''}
+                              </div>
+                            `
+                              : ''
+                          }
+
                           <div class="swipe-card-body">
                             <h4 class="swipe-card-title sensitive-text">${escapeHtml(title)}</h4>
                             <p class="swipe-card-text sensitive-text">${escapeHtml(body)}</p>
@@ -258,7 +299,7 @@ export function createTimelineView({ onJumpToDate }) {
                           </div>
 
                           <div class="swipe-card-footer">
-                            <span style="color:var(--text-muted);font-weight:500;">${totals.count > 0 ? `${totals.count} 筆帳目` : '純日記'}</span>
+                            <span style="color:var(--text-muted);font-weight:500;">${totals.count > 0 ? `${totals.count} 筆帳目` : photos.length > 0 ? `📷 ${photos.length} 張照片` : '純日記'}</span>
                             <span class="${totals.expense > 0 ? 'amt-expense' : 'amt-income'} sensitive-amount">
                               ${
                                 totals.expense > 0
@@ -283,9 +324,16 @@ export function createTimelineView({ onJumpToDate }) {
                     const info = formatDisplayDate(date);
                     const diary = store.getDiary(date);
                     const mood = diary?.mood ? getMoodMeta(diary.mood) : null;
+                    const photos = Array.isArray(diary?.photos) ? diary.photos : [];
                     const totals = store.getDayTotals(date);
                     const txs = store.getTransactionsByDate(date);
-                    const title = diary?.title?.trim() || (diary?.content?.trim() ? '無標題日記' : '當日記帳');
+                    const title =
+                      diary?.title?.trim() ||
+                      (diary?.content?.trim()
+                        ? '無標題日記'
+                        : photos.length > 0
+                        ? '當日照片紀錄'
+                        : '當日記帳');
                     const excerpt =
                       diary?.content?.trim() ||
                       txs
@@ -309,6 +357,11 @@ export function createTimelineView({ onJumpToDate }) {
                                   ? `<span class="mood-insight-pill" style="background:${mood.bg};color:${mood.fg};padding:2px 7px;font-size:0.72rem;">${mood.emoji} ${mood.label}</span>`
                                   : ''
                               }
+                              ${
+                                photos.length > 0
+                                  ? `<span class="photo-count-pill">📷 ${photos.length}</span>`
+                                  : ''
+                              }
                             </div>
                             <div class="timeline-tx-pills">
                               ${
@@ -324,6 +377,27 @@ export function createTimelineView({ onJumpToDate }) {
                             </div>
                           </div>
                           ${excerpt ? `<p class="timeline-row-excerpt sensitive-text">${escapeHtml(excerpt)}</p>` : ''}
+                          ${
+                            photos.length > 0
+                              ? `
+                              <div class="timeline-photo-strip">
+                                ${photos
+                                  .slice(0, 4)
+                                  .map((p, idx) => {
+                                    const cachedUrl = photoStore.getCachedUrl(p.id);
+                                    const extraCount = idx === 3 && photos.length > 4 ? photos.length - 4 : 0;
+                                    return `
+                                      <div class="timeline-photo-mini" data-lightbox-date="${date}" data-lightbox-photo="${escapeHtml(p.id)}">
+                                        <img class="sensitive-media" data-photo-id="${escapeHtml(p.id)}" ${cachedUrl ? `src="${cachedUrl}"` : ''} alt="${escapeHtml(p.caption || title)}" loading="lazy" />
+                                        ${extraCount > 0 ? `<span class="photo-more-overlay">+${extraCount}</span>` : ''}
+                                      </div>
+                                    `;
+                                  })
+                                  .join('')}
+                              </div>
+                            `
+                              : ''
+                          }
                           ${
                             diary?.tags?.length
                               ? `<div class="tag-list">${diary.tags
@@ -380,9 +454,21 @@ export function createTimelineView({ onJumpToDate }) {
       });
     });
 
+    resultsEl.querySelectorAll('[data-lightbox-photo]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (onOpenLightbox) {
+          onOpenLightbox({ date: el.dataset.lightboxDate, photoId: el.dataset.lightboxPhoto });
+        }
+      });
+    });
+
     resultsEl.querySelectorAll('[data-jump-date]').forEach((el) => {
       const go = () => onJumpToDate(el.dataset.jumpDate);
-      el.addEventListener('click', go);
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-lightbox-photo]')) return;
+        go();
+      });
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -390,6 +476,8 @@ export function createTimelineView({ onJumpToDate }) {
         }
       });
     });
+
+    photoStore.hydratePhotoImages(resultsEl);
   }
 
   function render(container) {
@@ -462,12 +550,23 @@ export function createTimelineView({ onJumpToDate }) {
     `;
 
     // 綁定回憶卡片事件
+    container.querySelectorAll('.memory-card [data-lightbox-photo]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (onOpenLightbox) {
+          onOpenLightbox({ date: el.dataset.lightboxDate, photoId: el.dataset.lightboxPhoto });
+        }
+      });
+    });
+
     container.querySelectorAll('.memory-card').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('[data-shuffle-memory]')) return;
+        if (e.target.closest('[data-shuffle-memory]') || e.target.closest('[data-lightbox-photo]')) return;
         onJumpToDate(card.dataset.jumpDate);
       });
     });
+
+    photoStore.hydratePhotoImages(container);
 
     const shuffleBtn = container.querySelector('[data-shuffle-memory]');
     if (shuffleBtn) {

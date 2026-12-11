@@ -1,52 +1,80 @@
-/* 日日手帳 — 溫暖米白手帳設計系統變數 */
+/* 日日手帳 — 溫和低眩光漸層設計系統變數（預設：燕麥暖霧） */
 :root {
-  /* 表面與紙張背景 */
-  --bg-page: #FAF6F0;
-  --bg-paper: #FFFDF9;
-  --bg-subtle: #F3ECE1;
-  --bg-hover: #EDE3D4;
-  --bg-elevated: #FFFFFF;
+  /* 表面與溫潤紙張背景（降低明度、減少刺眼感） */
+  --bg-page: #E6DDD0;
+  --bg-gradient:
+    radial-gradient(circle at 12% 10%, rgba(226, 179, 148, 0.34) 0%, transparent 46%),
+    radial-gradient(circle at 88% 18%, rgba(182, 198, 180, 0.24) 0%, transparent 44%),
+    radial-gradient(circle at 82% 88%, rgba(214, 184, 162, 0.28) 0%, transparent 48%),
+    linear-gradient(155deg, #E9DFD2 0%, #E1D4C4 46%, #DBD1C5 78%, #D6C9BA 100%);
+  --bg-dot-color: rgba(116, 98, 82, 0.11);
+
+  --bg-paper: #F2EAE0;
+  --bg-paper-translucent: rgba(242, 234, 224, 0.88);
+  --bg-header: rgba(232, 222, 209, 0.84);
+  --bg-nav: rgba(240, 232, 221, 0.90);
+  --bg-input: #EAE1D5;
+  --bg-subtle: #E4D9CA;
+  --bg-hover: #DBCEBC;
+  --bg-elevated: #F5EEE5;
+  --bg-detail: #E9E0D3;
+
+  /* 卡片與計算機鍵盤柔和色階 */
+  --bg-memory-card: linear-gradient(155deg, #F3ECE2 0%, #E7DCCE 100%);
+  --bg-memory-onthisday: linear-gradient(155deg, #F3E9E0 0%, #E9D5C6 100%);
+  --bg-memory-starred: linear-gradient(155deg, #F3EEE0 0%, #EBDFC3 100%);
+  --bg-calc-op: #E4D5C4;
+  --bg-calc-op-border: #D4C1AC;
+  --bg-calc-op-fg: #7D4E34;
+  --bg-calc-util: #DDD1C2;
+  --heatmap-empty: #DFD5C7;
+  --diary-line-color: rgba(154, 134, 114, 0.22);
 
   /* 邊框與分隔線 */
-  --border-soft: #E9DFD1;
-  --border-strong: #DACBB8;
+  --border-soft: #D6C8B6;
+  --border-strong: #C3B19B;
 
-  /* 文字階層（暖咖啡色調） */
-  --text-main: #3C332D;
-  --text-sub: #74675D;
-  --text-muted: #A29589;
-  --text-inverse: #FFFDF9;
+  /* 文字階層（暖咖啡色調，維持高對比易讀） */
+  --text-main: #3A3029;
+  --text-sub: #6B5D53;
+  --text-muted: #8C7D71;
+  --text-inverse: #FAF5EE;
 
   /* 品牌主色與語意色 */
-  --accent: #C97A57;
-  --accent-hover: #B56947;
-  --accent-soft: #F7E7DF;
-  --accent-ring: rgba(201, 122, 87, 0.24);
+  --accent: #BE6E4B;
+  --accent-hover: #A95E3D;
+  --accent-soft: #EED9CC;
+  --accent-soft-hover: #E5CBB9;
+  --accent-ring: rgba(190, 110, 75, 0.25);
+  --accent-gradient: linear-gradient(145deg, #CA7B58, #B16342);
+  --accent-gradient-hover: linear-gradient(145deg, #BE704E, #A35737);
+  --accent-shadow: rgba(177, 99, 66, 0.30);
 
-  --income: #5B9375;
-  --income-soft: #E4F0E9;
-  --expense: #C96A5B;
-  --expense-soft: #FAE8E5;
+  --income: #4E8668;
+  --income-soft: #DAE8DF;
+  --expense: #BC5E50;
+  --expense-soft: #F1DCD8;
 
   /* 月曆指示點 */
-  --dot-diary: #6A9BC3;
-  --dot-diary-soft: #E3EEF7;
-  --dot-ledger: #E29258;
-  --dot-ledger-soft: #FCECE0;
+  --dot-diary: #5B8DB5;
+  --dot-diary-soft: #D8E6F0;
+  --dot-ledger: #D68449;
+  --dot-ledger-soft: #F3E0D1;
 
   /* 狀態色 */
-  --star: #E6A93B;
-  --star-soft: #FDF3DC;
-  --warn: #D98E38;
-  --warn-soft: #FBF0DF;
-  --danger: #C95B5B;
-  --danger-soft: #FBE7E7;
+  --star: #D99B2E;
+  --star-soft: #F4E7C9;
+  --warn: #CC822E;
+  --warn-soft: #F2E3CB;
+  --danger: #BC5050;
+  --danger-soft: #F2DADA;
+  --danger-soft-hover: #E9C7C7;
 
   /* 陰影 */
-  --shadow-xs: 0 1px 2px rgba(60, 51, 45, 0.04);
-  --shadow-sm: 0 3px 10px rgba(60, 51, 45, 0.055);
-  --shadow-md: 0 8px 24px rgba(60, 51, 45, 0.08);
-  --shadow-lg: 0 18px 42px rgba(60, 51, 45, 0.14);
+  --shadow-xs: 0 1px 3px rgba(58, 48, 41, 0.05);
+  --shadow-sm: 0 4px 12px rgba(58, 48, 41, 0.065);
+  --shadow-md: 0 10px 26px rgba(58, 48, 41, 0.095);
+  --shadow-lg: 0 20px 44px rgba(58, 48, 41, 0.16);
 
   /* 圓角 */
   --radius-xs: 8px;
@@ -69,4 +97,98 @@
 
   /* 動畫 */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 主題二：晨霧青茶（柔霧鼠尾草 × 暖米茶漸層） */
+:root[data-theme="sage"] {
+  --bg-page: #DCE3DA;
+  --bg-gradient:
+    radial-gradient(circle at 14% 12%, rgba(169, 198, 179, 0.36) 0%, transparent 48%),
+    radial-gradient(circle at 86% 20%, rgba(224, 206, 176, 0.28) 0%, transparent 44%),
+    radial-gradient(circle at 78% 88%, rgba(154, 184, 172, 0.28) 0%, transparent 48%),
+    linear-gradient(155deg, #DFE6DC 0%, #D5DFD4 48%, #CED9CF 80%, #CAD5CA 100%);
+  --bg-dot-color: rgba(78, 102, 84, 0.10);
+
+  --bg-paper: #ECF0E9;
+  --bg-paper-translucent: rgba(236, 240, 233, 0.88);
+  --bg-header: rgba(218, 227, 217, 0.84);
+  --bg-nav: rgba(232, 237, 229, 0.90);
+  --bg-input: #E3EAE0;
+  --bg-subtle: #DBE4D9;
+  --bg-hover: #CFDACC;
+  --bg-elevated: #F1F4EE;
+  --bg-detail: #E1E8DE;
+
+  --bg-memory-card: linear-gradient(155deg, #EDF1EA 0%, #DEE7DB 100%);
+  --bg-memory-onthisday: linear-gradient(155deg, #EFECE4 0%, #E4DBCE 100%);
+  --bg-memory-starred: linear-gradient(155deg, #EFEFE1 0%, #E6E2C8 100%);
+  --bg-calc-op: #D6E2D5;
+  --bg-calc-op-border: #C1D1C0;
+  --bg-calc-op-fg: #3E6B52;
+  --bg-calc-util: #D1DCD0;
+  --heatmap-empty: #D2DCD0;
+  --diary-line-color: rgba(114, 138, 118, 0.22);
+
+  --border-soft: #C3D0C1;
+  --border-strong: #AEBFA9;
+
+  --text-main: #2E3931;
+  --text-sub: #556558;
+  --text-muted: #768779;
+
+  --accent: #55856A;
+  --accent-hover: #457158;
+  --accent-soft: #D3E5DA;
+  --accent-soft-hover: #C4DCCE;
+  --accent-ring: rgba(85, 133, 106, 0.25);
+  --accent-gradient: linear-gradient(145deg, #67977C, #4B7B60);
+  --accent-gradient-hover: linear-gradient(145deg, #5A8B70, #3F6D53);
+  --accent-shadow: rgba(75, 123, 96, 0.28);
+}
+
+/* 主題三：暮光玫瑰灰（低飽和乾燥玫瑰 × 薰衣草霧漸層） */
+:root[data-theme="dusk"] {
+  --bg-page: #E2D9DC;
+  --bg-gradient:
+    radial-gradient(circle at 15% 12%, rgba(215, 174, 182, 0.34) 0%, transparent 48%),
+    radial-gradient(circle at 86% 18%, rgba(182, 176, 208, 0.28) 0%, transparent 44%),
+    radial-gradient(circle at 80% 88%, rgba(212, 184, 176, 0.28) 0%, transparent 48%),
+    linear-gradient(155deg, #E5DCE0 0%, #DCD2D9 48%, #D6CDD6 80%, #D1C7D0 100%);
+  --bg-dot-color: rgba(108, 88, 100, 0.10);
+
+  --bg-paper: #EFE9EC;
+  --bg-paper-translucent: rgba(239, 233, 236, 0.88);
+  --bg-header: rgba(224, 214, 220, 0.84);
+  --bg-nav: rgba(236, 229, 233, 0.90);
+  --bg-input: #E7DFE3;
+  --bg-subtle: #E1D6DC;
+  --bg-hover: #D7CAD1;
+  --bg-elevated: #F4EFF1;
+  --bg-detail: #E5DCE1;
+
+  --bg-memory-card: linear-gradient(155deg, #F0EAED 0%, #E3D8DE 100%);
+  --bg-memory-onthisday: linear-gradient(155deg, #F1E9EA 0%, #E6D3D6 100%);
+  --bg-memory-starred: linear-gradient(155deg, #F1ECE3 0%, #E9DFCD 100%);
+  --bg-calc-op: #DFD1D8;
+  --bg-calc-op-border: #CBBBC4;
+  --bg-calc-op-fg: #7C4B5C;
+  --bg-calc-util: #D8CBD3;
+  --heatmap-empty: #D9CED4;
+  --diary-line-color: rgba(138, 118, 128, 0.22);
+
+  --border-soft: #CFC1C8;
+  --border-strong: #BBA8B2;
+
+  --text-main: #3A3036;
+  --text-sub: #675A62;
+  --text-muted: #877981;
+
+  --accent: #A5677B;
+  --accent-hover: #8F5568;
+  --accent-soft: #E9D4DB;
+  --accent-soft-hover: #DFC4CD;
+  --accent-ring: rgba(165, 103, 123, 0.25);
+  --accent-gradient: linear-gradient(145deg, #B5778B, #965B6E);
+  --accent-gradient-hover: linear-gradient(145deg, #A76A7E, #864E60);
+  --accent-shadow: rgba(150, 91, 110, 0.28);
 }

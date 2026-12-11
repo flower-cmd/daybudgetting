@@ -317,11 +317,12 @@ export function createStatsView({ onJumpToDate, onOpenCalc, onNavigate }) {
         const hasTx = totals.count > 0;
         if (hasDiary) totalWrittenDays += 1;
 
+        const photoCount = Array.isArray(diary?.photos) ? diary.photos.length : 0;
         let level = 0;
         if (hasDiary || hasTx) {
           const textLen = (diary?.content || '').trim().length;
-          if (diary?.starred || (hasDiary && hasTx && textLen >= 40)) level = 4;
-          else if ((hasDiary && hasTx) || textLen >= 80) level = 3;
+          if (diary?.starred || (hasDiary && hasTx && (textLen >= 40 || photoCount > 0))) level = 4;
+          else if ((hasDiary && hasTx) || textLen >= 80 || photoCount >= 2) level = 3;
           else if (hasDiary) level = 2;
           else level = 1;
         }
@@ -329,7 +330,7 @@ export function createStatsView({ onJumpToDate, onOpenCalc, onNavigate }) {
         const mood = diary?.mood ? getMoodMeta(diary.mood) : null;
         const tip = `${year}年${m}月${d}日${mood ? ` · ${mood.emoji}${mood.label}` : ''}${
           hasDiary ? ' · 有日記' : ''
-        }${totals.expense > 0 ? ` · 支出 ${formatMoney(totals.expense)}` : ''}`;
+        }${photoCount > 0 ? ` · ${photoCount} 張照片` : ''}${totals.expense > 0 ? ` · 支出 ${formatMoney(totals.expense)}` : ''}`;
 
         cells.push(`
           <button
@@ -366,7 +367,7 @@ export function createStatsView({ onJumpToDate, onOpenCalc, onNavigate }) {
           <span id="heatmap-readout" class="sensitive-amount">滑過格子預覽當日狀態，點擊直接跳轉</span>
           <span class="heatmap-legend">
             <span>少</span>
-            <span class="heatmap-legend-swatch" style="background:#EFE8DD;"></span>
+            <span class="heatmap-legend-swatch" style="background:var(--heatmap-empty);"></span>
             <span class="heatmap-legend-swatch" style="background:#E9CFB9;"></span>
             <span class="heatmap-legend-swatch" style="background:#DDA585;"></span>
             <span class="heatmap-legend-swatch" style="background:#C97A57;"></span>

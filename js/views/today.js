@@ -3,6 +3,7 @@
  */
 
 import { MOODS, renderCategoryBubble } from '../categories.js';
+import { MAX_PHOTOS_PER_DAY, photoStore } from '../photoStore.js';
 import { store } from '../store.js';
 import {
   debounce,
@@ -19,10 +20,11 @@ import {
 
 const PRESET_TAGS = ['日常', '美食', '工作', '運動', '閱讀', '旅行'];
 
-export function createTodayView({ onOpenCalc, onToast, onChromeRefresh }) {
+export function createTodayView({ onOpenCalc, onOpenLightbox, onToast, onChromeRefresh }) {
   let selectedDate = getTodayStr();
   let calendarOpen = false;
   let calendarMonth = getMonthKey(selectedDate);
+  let isUploadingPhotos = false;
 
   function setDate(dateStr) {
     selectedDate = dateStr || getTodayStr();
@@ -99,8 +101,11 @@ export function createTodayView({ onOpenCalc, onToast, onChromeRefresh }) {
       title: '',
       content: '',
       tags: [],
+      photos: [],
       starred: false,
     };
+    const photos = Array.isArray(diary.photos) ? diary.photos : [];
+    const remainingPhotoSlots = Math.max(0, MAX_PHOTOS_PER_DAY - photos.length);
     const txs = store.getTransactionsByDate(selectedDate);
     const totals = store.getDayTotals(selectedDate);
     const charCount = (diary.content || '').replace(/\s/g, '').length;
@@ -197,6 +202,91 @@ export function createTodayView({ onOpenCalc, onToast, onChromeRefresh }) {
               id="diary-content-input"
               placeholder="寫下今天發生的事、感謝的小瞬間，或是想對未來的自己說的話..."
             >${escapeHtml(diary.content)}</textarea>
+
+            <!-- 今日照片上傳與相片牆 -->
+            <div class="diary-photos-section" id="diary-photos-section">
+              <div class="diary-photos-head">
+                <span class="diary-photos-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2 2 0 0 1 6 6.5h2.2l1.3-2h5l1.3 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5Z"/><circle cx="12" cy="12.8" r="3.2"/></svg>
+                  今日照片
+                  <span class="diary-photos-count">${photos.length} / ${MAX_PHOTOS_PER_DAY}</span>
+                </span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  ${isUploadingPhotos ? '<span class="photo-uploading-hint">處理照片中...</span>' : ''}
+                  ${
+                    remainingPhotoSlots > 0
+                      ? `
+                      <label class="btn btn-sm btn-accent-soft photo-upload-trigger" for="diary-photo-input">
+                        ＋ 上傳照片
+                      </label>
+                    `
+                      : '<span style="font-size:0.75rem;color:var(--text-muted);">已達單日上限</span>'
+                  }
+                  <input
+                    type="file"
+                    id="diary-photo-input"
+                    accept="image/*"
+                    multiple
+                    hidden
+                    ${remainingPhotoSlots === 0 ? 'disabled' : ''}
+                  />
+                </div>
+              </div>
+
+              ${
+                photos.length === 0
+                  ? `
+                  <label class="photo-empty-dropzone" for="diary-photo-input">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-4.5-4.5L9 18"/></svg>
+                    <span>點擊選擇當天拍的照片，或直接拖曳／貼上圖片到這裡</span>
+                  </label>
+                `
+                  : `
+                  <div class="photo-grid">
+                    ${photos
+                      .map((photo, idx) => {
+                        const cachedUrl = photoStore.getCachedUrl(photo.id);
+                        return `
+                          <div
+                            class="photo-thumb-card"
+                            data-open-photo="${escapeHtml(photo.id)}"
+                            role="button"
+                            tabindex="0"
+                            aria-label="檢視第 ${idx + 1} 張照片${photo.caption ? `：${escapeHtml(photo.caption)}` : ''}"
+                          >
+                            <img
+                              class="photo-thumb-img sensitive-media"
+                              data-photo-id="${escapeHtml(photo.id)}"
+                              ${cachedUrl ? `src="${cachedUrl}"` : ''}
+                              alt="${escapeHtml(photo.caption || `今日照片 ${idx + 1}`)}"
+                              loading="lazy"
+                            />
+                            ${photo.caption ? `<span class="photo-thumb-caption sensitive-text">${escapeHtml(photo.caption)}</span>` : ''}
+                            <button
+                              type="button"
+                              class="photo-thumb-remove"
+                              data-remove-photo="${escapeHtml(photo.id)}"
+                              aria-label="移除這張照片"
+                              title="移除照片"
+                            >×</button>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                    ${
+                      remainingPhotoSlots > 0
+                        ? `
+                        <label class="photo-add-tile" for="diary-photo-input" aria-label="新增更多照片">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                          <span>新增照片</span>
+                        </label>
+                      `
+                        : ''
+                    }
+                  </div>
+                `
+              }
+            </div>
 
             <!-- 標籤 -->
             <div class="diary-tags-section">
@@ -316,6 +406,7 @@ export function createTodayView({ onOpenCalc, onToast, onChromeRefresh }) {
       </section>
     `;
 
+    photoStore.hydratePhotoImages(container);
     bindEvents(container);
   }
 
@@ -416,6 +507,156 @@ export function createTodayView({ onOpenCalc, onToast, onChromeRefresh }) {
 
     if (titleInput) titleInput.addEventListener('input', onTextInput);
     if (contentInput) contentInput.addEventListener('input', onTextInput);
+
+    // 同步目前輸入框文字（避免照片或標籤操作重繪前遺失防抖尚未寫入的字）
+    const flushPendingText = () => {
+      if (!titleInput && !contentInput) return;
+      store.saveDiary(
+        selectedDate,
+        {
+          title: titleInput ? titleInput.value : '',
+          content: contentInput ? contentInput.value : '',
+        },
+        { silent: true }
+      );
+    };
+
+    // 照片上傳、拖曳、貼上、點擊燈箱與刪除
+    const handlePhotoFiles = async (fileList) => {
+      const files = Array.from(fileList || []).filter(
+        (f) =>
+          f &&
+          ((f.type && f.type.startsWith('image/')) ||
+            /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name || ''))
+      );
+      if (files.length === 0) {
+        onToast('請選擇圖片檔案（JPG / PNG / WebP 等）');
+        return;
+      }
+
+      const currentPhotos = store.getDiary(selectedDate)?.photos || [];
+      const slots = MAX_PHOTOS_PER_DAY - currentPhotos.length;
+      if (slots <= 0) {
+        onToast(`單日最多可保存 ${MAX_PHOTOS_PER_DAY} 張照片`);
+        return;
+      }
+
+      const toProcess = files.slice(0, slots);
+      if (files.length > slots) {
+        onToast(`單日上限 ${MAX_PHOTOS_PER_DAY} 張，將優先加入前 ${slots} 張照片`);
+      }
+
+      flushPendingText();
+      isUploadingPhotos = true;
+      const targetDate = selectedDate;
+      render(container);
+
+      const addedMetas = [];
+      let failedCount = 0;
+
+      for (const file of toProcess) {
+        try {
+          const meta = await photoStore.saveImageFile(file);
+          addedMetas.push(meta);
+        } catch (err) {
+          console.warn('壓縮或儲存照片失敗：', err);
+          failedCount += 1;
+        }
+      }
+
+      isUploadingPhotos = false;
+      if (addedMetas.length > 0) {
+        store.addDiaryPhotos(targetDate, addedMetas);
+        onToast(
+          failedCount > 0
+            ? `已加入 ${addedMetas.length} 張照片（另有 ${failedCount} 張無法解析）`
+            : `已加入 ${addedMetas.length} 張今日照片`
+        );
+      } else {
+        onToast('無法讀取所選圖片，請確認格式後重試');
+        render(container);
+      }
+    };
+
+    const photoInput = container.querySelector('#diary-photo-input');
+    if (photoInput) {
+      photoInput.addEventListener('change', (e) => {
+        if (e.target.files?.length) {
+          handlePhotoFiles(e.target.files);
+          photoInput.value = '';
+        }
+      });
+    }
+
+    const photoSection = container.querySelector('#diary-photos-section');
+    if (photoSection) {
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        photoSection.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          photoSection.classList.add('is-dragover');
+        });
+      });
+      ['dragleave', 'dragend'].forEach((evtName) => {
+        photoSection.addEventListener(evtName, (e) => {
+          if (!photoSection.contains(e.relatedTarget)) {
+            photoSection.classList.remove('is-dragover');
+          }
+        });
+      });
+      photoSection.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        photoSection.classList.remove('is-dragover');
+        if (e.dataTransfer?.files?.length) {
+          handlePhotoFiles(e.dataTransfer.files);
+        }
+      });
+    }
+
+    const diaryCard = container.querySelector('.diary-card');
+    if (diaryCard) {
+      diaryCard.addEventListener('paste', (e) => {
+        const items = Array.from(e.clipboardData?.items || []);
+        const imageFiles = items
+          .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+          .map((item) => item.getAsFile())
+          .filter(Boolean);
+        if (imageFiles.length > 0) {
+          e.preventDefault();
+          handlePhotoFiles(imageFiles);
+        }
+      });
+    }
+
+    container.querySelectorAll('[data-open-photo]').forEach((card) => {
+      const openPhoto = () => {
+        if (onOpenLightbox) {
+          onOpenLightbox({ date: selectedDate, photoId: card.dataset.openPhoto });
+        }
+      };
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('[data-remove-photo]')) return;
+        openPhoto();
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openPhoto();
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-remove-photo]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (window.confirm('確定要移除這張日記照片嗎？')) {
+          flushPendingText();
+          await store.removeDiaryPhoto(selectedDate, btn.dataset.removePhoto);
+          onToast('已移除照片');
+        }
+      });
+    });
 
     // 標籤管理
     const addTag = (rawTag) => {

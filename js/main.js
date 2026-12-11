@@ -3,7 +3,8 @@
  */
 
 import { CalculatorModal } from './components/calculator.js';
-import { store } from './store.js';
+import { PhotoLightbox } from './components/lightbox.js';
+import { THEME_PRESETS, store } from './store.js';
 import { createSettingsView } from './views/settings.js';
 import { createStatsView } from './views/stats.js';
 import { createTimelineView } from './views/timeline.js';
@@ -17,6 +18,8 @@ const EYE_OFF_SVG =
 const viewRoot = document.getElementById('view-root');
 const toastContainer = document.getElementById('toast-container');
 const calcBackdrop = document.getElementById('calc-modal-backdrop');
+const photoLightboxBackdrop = document.getElementById('photo-lightbox-backdrop');
+const metaThemeColor = document.getElementById('meta-theme-color');
 const mobilePrivacyBtn = document.getElementById('mobile-privacy-btn');
 const desktopPrivacyBtn = document.getElementById('desktop-privacy-btn');
 const desktopPrivacyIcon = document.getElementById('desktop-privacy-icon');
@@ -42,7 +45,18 @@ function showToast(message) {
   }, 2400);
 }
 
+function applyTheme() {
+  const themeId = store.state.settings.theme || 'oatmeal';
+  document.documentElement.dataset.theme = themeId;
+  const preset = THEME_PRESETS.find((t) => t.id === themeId) || THEME_PRESETS[0];
+  if (metaThemeColor && preset) {
+    metaThemeColor.setAttribute('content', preset.themeColor);
+  }
+}
+
 function updateChrome() {
+  applyTheme();
+
   // 連續書寫天數
   const streak = store.getWritingStreak();
   const streakText = `🔥 連續 ${streak} 天`;
@@ -87,8 +101,13 @@ const calcModal = new CalculatorModal(calcBackdrop, {
   },
 });
 
+const photoLightbox = new PhotoLightbox(photoLightboxBackdrop, {
+  onToast: showToast,
+});
+
 const todayView = createTodayView({
   onOpenCalc: (opts) => calcModal.open(opts),
+  onOpenLightbox: (opts) => photoLightbox.open(opts),
   onToast: showToast,
   onChromeRefresh: updateChrome,
 });
@@ -98,6 +117,7 @@ const timelineView = createTimelineView({
     todayView.setDate(dateStr);
     navigateTo('today');
   },
+  onOpenLightbox: (opts) => photoLightbox.open(opts),
 });
 
 const statsView = createStatsView({

@@ -7,7 +7,7 @@
   <meta name="description" content="溫暖米白手帳風格的長期日記與簡單記帳整合 PWA，支援離線使用、計算機鍵盤、回憶輪播與年度統計。" />
 
   <!-- PWA 與行動裝置原生體驗設定（全面使用相對路徑 ./ 相容 GitHub Pages 子路徑） -->
-  <meta name="theme-color" content="#FAF6F0" />
+  <meta name="theme-color" id="meta-theme-color" content="#E3D7C8" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -137,6 +137,9 @@
 
   <!-- 底部彈出式計算機記帳彈窗 -->
   <div class="modal-backdrop" id="calc-modal-backdrop" aria-hidden="true"></div>
+
+  <!-- 日記照片檢視燈箱 -->
+  <div class="modal-backdrop lightbox-backdrop" id="photo-lightbox-backdrop" aria-hidden="true"></div>
 
   <!-- Toast 輕量通知 -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>

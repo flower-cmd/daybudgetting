@@ -7,8 +7,8 @@
   "display": "standalone",
   "orientation": "portrait",
   "lang": "zh-Hant-TW",
-  "background_color": "#FAF6F0",
-  "theme_color": "#FAF6F0",
+  "background_color": "#E3D7C8",
+  "theme_color": "#E3D7C8",
   "categories": ["lifestyle", "finance", "productivity"],
   "icons": [
     {

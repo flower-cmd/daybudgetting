@@ -3,6 +3,7 @@
  */
 
 import { DEFAULT_CATEGORIES, getMoodMeta } from './categories.js';
+import { photoStore } from './photoStore.js';
 import {
   csvEscape,
   formatDisplayDate,
@@ -16,10 +17,41 @@ import {
 
 export const STORAGE_KEY = 'daily_journal_ledger_v1';
 
+/** 溫和低眩光漸層背景主題清單 */
+export const THEME_PRESETS = [
+  {
+    id: 'oatmeal',
+    name: '燕麥暖霧',
+    desc: '溫潤燕麥米 × 淡杏桃漸層',
+    themeColor: '#E3D7C8',
+    previewGradient: 'linear-gradient(135deg, #E9DFD2 0%, #E1CBB9 52%, #D6C9BA 100%)',
+    accent: '#BE6E4B',
+  },
+  {
+    id: 'sage',
+    name: '晨霧青茶',
+    desc: '柔霧鼠尾草 × 暖米茶漸層',
+    themeColor: '#D5DFD4',
+    previewGradient: 'linear-gradient(135deg, #DFE6DC 0%, #C5D9C8 52%, #CAD5CA 100%)',
+    accent: '#55856A',
+  },
+  {
+    id: 'dusk',
+    name: '暮光玫瑰灰',
+    desc: '低飽和玫瑰灰 × 薰衣草霧漸層',
+    themeColor: '#DCD2D9',
+    previewGradient: 'linear-gradient(135deg, #E5DCE0 0%, #D9C3CD 52%, #CEC4D2 100%)',
+    accent: '#A5677B',
+  },
+];
+
+const VALID_THEME_IDS = new Set(THEME_PRESETS.map((t) => t.id));
+
 const DEFAULT_SETTINGS = {
   monthlyBudget: 18000,
   privacyMode: false,
   timelineMode: 'list', // 'list' | 'cards'
+  theme: 'oatmeal', // 'oatmeal' | 'sage' | 'dusk'
   lastBackupAt: null,
   backupDismissedDate: null,
   demoCleared: false,
@@ -288,6 +320,18 @@ function normalizeState(raw) {
         tags: Array.isArray(entry.tags)
           ? entry.tags.map((t) => String(t).trim()).filter(Boolean)
           : [],
+        photos: Array.isArray(entry.photos)
+          ? entry.photos
+              .filter((p) => p && typeof p === 'object' && p.id)
+              .map((p) => ({
+                id: String(p.id),
+                caption: String(p.caption || '').trim().slice(0, 80),
+                width: Number(p.width) || 0,
+                height: Number(p.height) || 0,
+                size: Number(p.size) || 0,
+                createdAt: p.createdAt || new Date().toISOString(),
+              }))
+          : [],
         starred: Boolean(entry.starred),
         updatedAt: entry.updatedAt || new Date().toISOString(),
         isDemo: Boolean(entry.isDemo),
@@ -331,6 +375,7 @@ function normalizeState(raw) {
       monthlyBudget: Math.max(0, Number(raw.settings.monthlyBudget) || 0),
       privacyMode: Boolean(raw.settings.privacyMode),
       timelineMode: raw.settings.timelineMode === 'cards' ? 'cards' : 'list',
+      theme: VALID_THEME_IDS.has(raw.settings.theme) ? raw.settings.theme : 'oatmeal',
     };
   }
 
@@ -442,7 +487,8 @@ class JournalStore {
         (entry.content && entry.content.trim()) ||
         entry.mood ||
         entry.starred ||
-        (entry.tags && entry.tags.length > 0)
+        (entry.tags && entry.tags.length > 0) ||
+        (entry.photos && entry.photos.length > 0)
     );
   }
 
@@ -453,6 +499,7 @@ class JournalStore {
       title: '',
       content: '',
       tags: [],
+      photos: [],
       starred: false,
       updatedAt: new Date().toISOString(),
     };
@@ -477,6 +524,47 @@ class JournalStore {
       this._emit('diary');
     }
     return next;
+  }
+
+  /** 新增一或多張照片詮釋資料到指定日期日記 */
+  addDiaryPhotos(dateStr, photoMetas) {
+    if (!Array.isArray(photoMetas) || photoMetas.length === 0) return null;
+    const current = this.getDiary(dateStr);
+    const existing = Array.isArray(current?.photos) ? current.photos : [];
+    const nextPhotos = [...existing, ...photoMetas];
+    return this.saveDiary(dateStr, { photos: nextPhotos });
+  }
+
+  /** 更新單張照片的小註解 */
+  updateDiaryPhotoCaption(dateStr, photoId, caption) {
+    const current = this.getDiary(dateStr);
+    if (!current || !Array.isArray(current.photos)) return null;
+    const clean = String(caption || '').trim().slice(0, 80);
+    const nextPhotos = current.photos.map((p) => (p.id === photoId ? { ...p, caption: clean } : p));
+    return this.saveDiary(dateStr, { photos: nextPhotos });
+  }
+
+  /** 移除指定日期的單張照片（同步刪除 IndexedDB 檔案） */
+  async removeDiaryPhoto(dateStr, photoId) {
+    const current = this.getDiary(dateStr);
+    if (!current || !Array.isArray(current.photos)) return false;
+    const nextPhotos = current.photos.filter((p) => p.id !== photoId);
+    await photoStore.deletePhoto(photoId);
+    this.saveDiary(dateStr, { photos: nextPhotos });
+    return true;
+  }
+
+  /** 取得所有日記目前參照到的照片 ID 清單 */
+  getAllReferencedPhotoIds() {
+    const ids = [];
+    for (const entry of Object.values(this.state.diaries)) {
+      if (Array.isArray(entry?.photos)) {
+        for (const p of entry.photos) {
+          if (p?.id) ids.push(p.id);
+        }
+      }
+    }
+    return ids;
   }
 
   /* ==================== 帳目讀寫 ==================== */
@@ -651,6 +739,20 @@ class JournalStore {
     return JSON.stringify(this.state, null, 2);
   }
 
+  /** 匯出含本機照片的完整 JSON 備份（供檔案下載長期保存） */
+  async exportFullJsonBackup() {
+    this.state.settings.lastBackupAt = new Date().toISOString();
+    this._emit('settings');
+    const photoIds = this.getAllReferencedPhotoIds();
+    const photoBlobs =
+      photoIds.length > 0 ? await photoStore.exportPhotosAsDataUrlMap(photoIds) : {};
+    const payload = {
+      ...this.state,
+      ...(Object.keys(photoBlobs).length > 0 ? { photoBlobs } : {}),
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
   importJsonBackup(rawText) {
     const parsed = JSON.parse(rawText);
     if (!parsed || typeof parsed !== 'object') {
@@ -664,6 +766,35 @@ class JournalStore {
     return {
       diaryCount: Object.keys(this.state.diaries).length,
       txCount: this.state.transactions.length,
+      photoCount: 0,
+    };
+  }
+
+  /** 還原 JSON 備份（若備份含 photoBlobs 則同步寫回 IndexedDB；舊版純文字備份亦完全相容） */
+  async importFullJsonBackup(rawText) {
+    const parsed = JSON.parse(rawText);
+    if (!parsed || typeof parsed !== 'object') {
+      throw new Error('備份格式不正確');
+    }
+    if (!parsed.diaries && !parsed.transactions) {
+      throw new Error('找不到日記或記帳資料欄位');
+    }
+
+    const nextState = normalizeState(parsed);
+    let restoredPhotoCount = 0;
+
+    if (parsed.photoBlobs && typeof parsed.photoBlobs === 'object') {
+      restoredPhotoCount = await photoStore.restorePhotosFromDataUrlMap(parsed.photoBlobs, {
+        replaceAll: true,
+      });
+    }
+
+    this.state = nextState;
+    this._emit('import');
+    return {
+      diaryCount: Object.keys(this.state.diaries).length,
+      txCount: this.state.transactions.length,
+      photoCount: restoredPhotoCount,
     };
   }
 
@@ -721,6 +852,11 @@ class JournalStore {
       if (diary?.content?.trim()) {
         lines.push(diary.content.trim(), '');
       }
+      if (diary?.photos?.length) {
+        const captions = diary.photos.map((p) => p.caption).filter(Boolean);
+        const captionSuffix = captions.length > 0 ? `：${captions.join('、')}` : '';
+        lines.push(`> 📷 當日照片（${diary.photos.length} 張）${captionSuffix}`, '');
+      }
 
       const txs = this.getTransactionsByDate(date);
       if (txs.length > 0) {
@@ -753,8 +889,9 @@ class JournalStore {
     this._emit('clear-demo');
   }
 
-  /** 清除全部資料 */
-  resetAllData() {
+  /** 清除全部資料（同步清除本機 IndexedDB 照片） */
+  async resetAllData() {
+    await photoStore.clearAllPhotos();
     this.state = {
       version: 2,
       diaries: {},
